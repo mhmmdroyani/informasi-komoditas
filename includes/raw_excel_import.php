@@ -434,8 +434,9 @@ function handle_raw_excel_upload($pdo, $kategori, array $databaseConfig)
     } else {
         $extension = strtolower(pathinfo($_FILES['file_excel']['name'], PATHINFO_EXTENSION));
         if (!in_array($extension, ['xlsx', 'xls', 'csv'], true)) {
-            $error = 'Format file tidak didukung. Gunakan Excel .xlsx, .xls, atau .csv.';
+            $error = 'File yang Anda pilih bukan format yang didukung. Unggah file Excel mentah .xlsx, .xls, atau .csv yang benar.';
         } else {
+            $entries = null;
             try {
                 $filePath = $_FILES['file_excel']['tmp_name'];
                 $reader = \PhpOffice\PhpSpreadsheet\IOFactory::createReaderForFile($filePath);
@@ -484,12 +485,20 @@ function handle_raw_excel_upload($pdo, $kategori, array $databaseConfig)
                     throw new RuntimeException('Tidak ditemukan baris data komoditas pada Excel.');
                 }
                 unset($spreadsheet, $reader);
-                $pdo = create_database_connection($databaseConfig);
-                $count = insert_raw_aggregated_entries($pdo, $jenis, $kategori, $periode, $entries, $mode);
-                $message = 'Berhasil merekap ' . $count . ' komoditas untuk ' . (format_label_periode_kode($periode) ?: $periode) . '.';
             } catch (Throwable $exception) {
-                error_log('SILAKOM raw spreadsheet import failed: ' . $exception->getMessage());
-                $error = $exception->getMessage();
+                error_log('SILAKOM raw spreadsheet validation failed: ' . $exception->getMessage());
+                $error = 'Data yang Anda unggah salah atau tidak sesuai format. Pastikan memilih file Excel mentah yang benar, memiliki kolom wajib, dan berisi baris data komoditas. Data lama tidak diubah.';
+            }
+
+            if ($error === '' && $entries !== null) {
+                try {
+                    $pdo = create_database_connection($databaseConfig);
+                    $count = insert_raw_aggregated_entries($pdo, $jenis, $kategori, $periode, $entries, $mode);
+                    $message = 'Berhasil merekap ' . $count . ' komoditas untuk ' . (format_label_periode_kode($periode) ?: $periode) . '.';
+                } catch (Throwable $exception) {
+                    error_log('SILAKOM raw spreadsheet import failed: ' . $exception->getMessage());
+                    $error = 'File dapat dibaca, tetapi data gagal disimpan. Data lama tidak diubah. Silakan coba kembali atau hubungi administrator.';
+                }
             }
         }
     }

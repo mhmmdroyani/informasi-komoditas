@@ -389,6 +389,7 @@ $settingsIsOpen = in_array($currentPage, $settingsPages, true);
 <script>
 (function() {
     const modal = document.getElementById('adminConfirmModal');
+    const title = document.getElementById('adminConfirmTitle');
     const message = document.getElementById('adminConfirmMessage');
     const cancelButton = document.getElementById('adminConfirmCancel');
     const acceptButton = document.getElementById('adminConfirmAccept');
@@ -399,14 +400,21 @@ $settingsIsOpen = in_array($currentPage, $settingsPages, true);
         pendingAction = null;
     }
 
-    function openModal(text, action, tone) {
+    function openModal(text, action, tone, acceptText, titleText) {
+        title.textContent = titleText || 'Konfirmasi';
         message.textContent = text;
+        acceptButton.textContent = acceptText || 'Lanjutkan';
         acceptButton.classList.toggle('btn-danger', tone === 'danger');
         acceptButton.classList.toggle('btn-primary', tone !== 'danger');
         pendingAction = action;
         modal.hidden = false;
         acceptButton.focus();
     }
+
+    window.showAdminConfirm = function(text, action, options) {
+        options = options || {};
+        openModal(text, action, options.tone || 'primary', options.acceptText, options.title);
+    };
 
     document.addEventListener('click', function(event) {
         const trigger = event.target.closest('[data-confirm]');

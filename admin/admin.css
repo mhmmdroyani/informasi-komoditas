@@ -1595,6 +1595,12 @@ table.data-table {
     padding: 18px 12px 36px;
   }
 
+  .data-table-action-column {
+    position: static;
+    z-index: auto;
+    box-shadow: none;
+  }
+
   .admin-logout {
     padding: 6px 9px;
     font-size: 11px;

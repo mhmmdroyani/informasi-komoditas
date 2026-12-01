@@ -181,14 +181,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         const allowedExtensions = /\.(xlsx|xls|csv)$/i;
         const existingPeriods = new Set(<?= json_encode($existingUploadPeriods, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>);
         const uploadForm = file.form;
+        let replaceConfirmed = false;
 
         uploadForm.addEventListener('submit', event => {
             if (nihil.checked || !existingPeriods.has(period.value)) return;
-            if (!window.confirm(`Data bulan ${period.value} sudah ada. Ganti seluruh data periode ini dengan data dari file terbaru?`)) {
-                event.preventDefault();
+            if (replaceConfirmed) {
+                replaceConfirmed = false;
+                uploadMode.value = 'replace';
                 return;
             }
-            uploadMode.value = 'replace';
+
+            event.preventDefault();
+            window.showAdminConfirm(
+                `Data bulan ${period.value} sudah ada. Mengganti data akan menghapus seluruh data periode ini dan memakai data dari file terbaru.`,
+                () => {
+                    replaceConfirmed = true;
+                    uploadMode.value = 'replace';
+                    uploadForm.requestSubmit();
+                },
+                { tone: 'danger', acceptText: 'Ganti Data', title: 'Ganti Data Periode?' }
+            );
         });
 
         periodPicker.addEventListener('click', () => {
