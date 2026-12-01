@@ -468,7 +468,7 @@ if ($jenis === 'domestik_keluar' || $jenis === 'domestik_masuk') {
                                         <td style="max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="<?= htmlspecialchars($row['negara_tujuan'] ?? '') ?>">
                                             <?= htmlspecialchars($row['negara_tujuan'] ?? '-') ?>
                                         </td>
-                                        <td class="data-table-action-column" style="text-align: center; white-space: nowrap;">
+                                        <td style="text-align: center; white-space: nowrap;">
                                             <?php if ($row['publication_status'] === 'Campuran'): ?>
                                                 <span class="badge badge-neutral" style="background: #fff4d6; color: #795400;">Campuran</span>
                                             <?php elseif ($row['is_published']): ?>
@@ -477,7 +477,7 @@ if ($jenis === 'domestik_keluar' || $jenis === 'domestik_masuk') {
                                                 <span class="badge badge-neutral">Draft</span>
                                             <?php endif; ?>
                                         </td>
-                                        <td style="text-align: center; white-space: nowrap;">
+                                        <td class="data-table-action-column" style="text-align: center; white-space: nowrap;">
                                             <?php
                                             $editParams = [
                                                 'jenis' => $jenis,
