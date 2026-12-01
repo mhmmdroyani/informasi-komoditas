@@ -1227,7 +1227,8 @@ input.field-input {
 
 table.data-table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   font-size: 12px;
   text-align: left;
 }
@@ -1240,18 +1241,42 @@ table.data-table {
   background: var(--bg);
   color: var(--ink-muted);
   font-weight: 700;
-  border-bottom: 1px solid var(--line);
 }
 
 .data-table th, .data-table td {
   padding: 10px 12px;
 }
 
-.data-table tbody tr {
+.data-table thead th {
+  border-bottom: 1px solid var(--line);
+}
+
+.data-table-action-column {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  background: var(--surface);
+  box-shadow: -8px 0 10px -8px rgba(15, 23, 42, 0.28);
+}
+
+.data-table thead .data-table-action-column {
+  z-index: 2;
+  background: var(--bg);
+}
+
+.data-table tbody tr.is-published .data-table-action-column {
+  background: var(--brand-soft);
+}
+
+.data-table tbody td {
   border-bottom: 1px solid var(--line);
 }
 
 .data-table tbody tr:hover {
+  background: #fafbfc;
+}
+
+.data-table tbody tr:hover .data-table-action-column {
   background: #fafbfc;
 }
 

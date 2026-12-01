@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/volume_units.php';
+require_once __DIR__ . '/period_aggregation.php';
 
 function published_comparison_years(array $periods): array
 {
@@ -70,4 +71,49 @@ function aggregate_comparison_months(array $years, array $rows): array
     unset($yearMetrics);
 
     return $monthly;
+}
+
+function aggregate_comparison_commodities(array $years, array $rows): array
+{
+    $commodities = [];
+    foreach ($rows as $row) {
+        $period = (string)($row['periode'] ?? '');
+        if (
+            !preg_match('/^(\d{4})-(0[1-9]|1[0-2])$/', $period, $matches)
+            || !in_array($matches[1], $years, true)
+        ) {
+            continue;
+        }
+
+        $year = $matches[1];
+        $volume = normalize_compatible_volume_unit(
+            $row['volume'] ?? 0,
+            $row['satuan'] ?? ''
+        );
+        $name = normalize_commodity_group_name($row['nama_komoditas'] ?? '');
+        $commodityKey = strtolower(preg_replace('/\s+/', ' ', $name));
+        $unitKey = strtolower(preg_replace('/\s+/', ' ', $volume['unit']));
+        $key = $commodityKey . "\0" . $unitKey;
+
+        if (!isset($commodities[$key])) {
+            $commodities[$key] = [
+                'name' => $name,
+                'local_name' => trim((string)($row['nama_komoditas_lokal'] ?? '')),
+                'unit' => $volume['unit'],
+                'frequency' => array_fill_keys($years, 0),
+                'volume' => array_fill_keys($years, 0.0),
+                'value' => array_fill_keys($years, 0.0),
+            ];
+        } elseif (
+            $commodities[$key]['local_name'] !== trim((string)($row['nama_komoditas_lokal'] ?? ''))
+        ) {
+            $commodities[$key]['local_name'] = '';
+        }
+
+        $commodities[$key]['frequency'][$year] += (int)($row['frekuensi'] ?? 0);
+        $commodities[$key]['volume'][$year] += $volume['volume'];
+        $commodities[$key]['value'][$year] += (float)($row['nilai_ekspor'] ?? 0);
+    }
+
+    return array_values($commodities);
 }

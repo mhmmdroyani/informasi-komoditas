@@ -350,6 +350,31 @@ if (!$comparisonPage) {
         return $secondary !== 0 ? $secondary : strcasecmp($left['nama_komoditas'], $right['nama_komoditas']);
     });
 }
+$comparisonTopCommodities = [];
+if ($comparisonPage && $compareMode && $topN > 0) {
+    $comparisonTopCommodities = aggregate_comparison_commodities($comparisonYears, $allMonthlyData);
+    $primaryMetric = $urutan === 'frekuensi' ? 'frequency' : 'value';
+    $secondaryMetric = $primaryMetric === 'frequency' ? 'value' : 'frequency';
+    usort($comparisonTopCommodities, static function ($left, $right) use ($comparisonYears, $primaryMetric, $secondaryMetric) {
+        $leftPrimary = array_sum(array_intersect_key($left[$primaryMetric], array_flip($comparisonYears)));
+        $rightPrimary = array_sum(array_intersect_key($right[$primaryMetric], array_flip($comparisonYears)));
+        $primary = $rightPrimary <=> $leftPrimary;
+        if ($primary !== 0) {
+            return $primary;
+        }
+        $leftSecondary = array_sum(array_intersect_key($left[$secondaryMetric], array_flip($comparisonYears)));
+        $rightSecondary = array_sum(array_intersect_key($right[$secondaryMetric], array_flip($comparisonYears)));
+        $secondary = $rightSecondary <=> $leftSecondary;
+        return $secondary !== 0 ? $secondary : strcasecmp($left['name'], $right['name']);
+    });
+    $comparisonTopCommodities = array_slice($comparisonTopCommodities, 0, $topN);
+}
+$comparisonTopValueMaximum = 0.0;
+foreach ($comparisonTopCommodities as $commodity) {
+    $comparisonTopValueMaximum = max($comparisonTopValueMaximum, ...array_values($commodity['value']));
+}
+$comparisonTopValueDivisor = $comparisonTopValueMaximum < 1000000000 ? 1000000 : 1000000000;
+$comparisonTopValueUnit = $comparisonTopValueDivisor === 1000000 ? 'Juta' : 'Miliar';
 
 // Batasi tampilan Top N, tetapi tetap gunakan seluruh dataset yang terpilih untuk agregat KPI.
 $data = $allData;
@@ -557,6 +582,17 @@ foreach ($data as $idx => $row) {
     }
 }
 $selectedCommodityChart = $commodityComparisonData[$requestedCommodityChartKey] ?? null;
+$selectedCommodityValueMaximum = 0.0;
+if ($selectedCommodityChart !== null) {
+    foreach ($commodityComparisonYears as $year) {
+        $selectedCommodityValueMaximum = max(
+            $selectedCommodityValueMaximum,
+            ...array_values($selectedCommodityChart['value'][$year])
+        );
+    }
+}
+$commodityValueChartDivisor = $selectedCommodityValueMaximum < 1000000000 ? 1000000 : 1000000000;
+$commodityValueChartUnit = $commodityValueChartDivisor === 1000000 ? 'Juta' : 'Miliar';
 $hiddenItems = $topN > 0 ? array_slice($allData, $topN) : [];
 if ($hiddenItems !== []) {
     $otherDestinationCounts = [];
@@ -876,8 +912,8 @@ foreach ($comparisonYearOptions as $yearOption) {
                     </div>
                     <div class="commodity-chart-card">
                         <div class="commodity-chart-card-header">
-                            <h2>Nilai Komoditas (Miliar Rp)</h2>
-                            <button type="button" class="commodity-chart-download" data-download-chart="commodityValueChart" data-download-metric="nilai" data-download-title="Nilai Komoditas (Miliar Rp)">Unduh PNG</button>
+                            <h2>Nilai Komoditas (<?= htmlspecialchars($commodityValueChartUnit, ENT_QUOTES, 'UTF-8') ?> Rp)</h2>
+                            <button type="button" class="commodity-chart-download" data-download-chart="commodityValueChart" data-download-metric="nilai" data-download-title="Nilai Komoditas (<?= htmlspecialchars($commodityValueChartUnit, ENT_QUOTES, 'UTF-8') ?> Rp)">Unduh PNG</button>
                         </div>
                         <div class="commodity-chart-canvas"><canvas id="commodityValueChart"></canvas></div>
                     </div>
@@ -886,6 +922,8 @@ foreach ($comparisonYearOptions as $yearOption) {
                 const commodityComparison = <?= json_encode($selectedCommodityChart, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
                 const commodityComparisonYears = <?= json_encode($commodityComparisonYears) ?>;
                 const commodityChartName = <?= json_encode($selectedCommodityChart['name'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+                const commodityValueChartDivisor = <?= $commodityValueChartDivisor ?>;
+                const commodityValueChartUnit = <?= json_encode($commodityValueChartUnit) ?>;
                 const monthLabels = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
                 const datasetsFor = function(metric) {
                     return commodityComparisonYears.map(function(year, index) {
@@ -893,7 +931,7 @@ foreach ($comparisonYearOptions as $yearOption) {
                         return {
                             label: year,
                             data: commodityComparison[metric][year].map(function(value) {
-                                return metric === 'value' ? value / 1e9 : value;
+                                return metric === 'value' ? value / commodityValueChartDivisor : value;
                             }),
                             borderColor: color,
                             backgroundColor: color,
@@ -915,7 +953,7 @@ foreach ($comparisonYearOptions as $yearOption) {
                                             return context.dataset.label + ': Rp ' + Number(context.raw).toLocaleString('id-ID', {
                                                 minimumFractionDigits: 0,
                                                 maximumFractionDigits: 2
-                                            }) + ' Miliar';
+                                            }) + ' ' + commodityValueChartUnit;
                                         }
                                     }
                                     : {}
@@ -926,7 +964,10 @@ foreach ($comparisonYearOptions as $yearOption) {
                                 beginAtZero: true,
                                 ticks: {
                                     callback: metric === 'value'
-                                        ? function(value) { return 'Rp ' + Number(value).toLocaleString('id-ID') + ' M'; }
+                                        ? function(value) {
+                                            const suffix = commodityValueChartDivisor === 1000000 ? 'Jt' : 'M';
+                                            return 'Rp ' + Number(value).toLocaleString('id-ID') + ' ' + suffix;
+                                        }
                                         : function(value) { return Number(value).toLocaleString('id-ID'); }
                                 }
                             }
@@ -1093,6 +1134,16 @@ foreach ($comparisonYearOptions as $yearOption) {
                 >Mode Grafik</a>
                 </div>
             <?php else: ?>
+                <label class="hero-select-field">
+                    <span class="hero-filter-label">Tampilkan</span>
+                    <select name="top_n" aria-label="Jumlah komoditas" onchange="navigateBoardFilter(this.value)">
+                        <option value="<?= htmlspecialchars($topFilterUrls[1], ENT_QUOTES, 'UTF-8') ?>" <?= $topN === 1 ? 'selected' : '' ?>>Top 1</option>
+                        <option value="<?= htmlspecialchars($topFilterUrls[3], ENT_QUOTES, 'UTF-8') ?>" <?= $topN === 3 ? 'selected' : '' ?>>Top 3</option>
+                        <option value="<?= htmlspecialchars($topFilterUrls[5], ENT_QUOTES, 'UTF-8') ?>" <?= $topN === 5 ? 'selected' : '' ?>>Top 5</option>
+                        <option value="<?= htmlspecialchars($topFilterUrls[10], ENT_QUOTES, 'UTF-8') ?>" <?= $topN === 10 ? 'selected' : '' ?>>Top 10</option>
+                        <option value="<?= htmlspecialchars($topFilterUrls[0], ENT_QUOTES, 'UTF-8') ?>" <?= $topN === 0 ? 'selected' : '' ?>>Semua Data</option>
+                    </select>
+                </label>
                 <a
                     href="<?= htmlspecialchars($assetPath . '../index.php?' . http_build_query($boardFilterParams), ENT_QUOTES, 'UTF-8') ?>"
                     class="board-compare-btn"
@@ -1106,15 +1157,166 @@ foreach ($comparisonYearOptions as $yearOption) {
     <?php if ($comparisonPage && $compareMode): ?>
         <section class="board-comparison" aria-label="Perbandingan periode">
             <div class="board-comparison-chart">
-                <h2>Grafik Perbandingan Bulanan</h2>
+                <h2><?= $topN > 0 ? 'Perbandingan Tahunan Top ' . (int)$topN . ' Komoditas' : 'Grafik Perbandingan Bulanan' ?></h2>
                 <p><?= htmlspecialchars($comparisonRangeLabel) ?></p>
+                <?php if ($topN > 0): ?>
+                    <?php if (empty($comparisonTopCommodities)): ?>
+                        <div class="board-empty-state">
+                            <h3>Grafik Tidak Tersedia</h3>
+                            <p>Belum ada komoditas terpublikasi untuk rentang tahun yang dipilih.</p>
+                        </div>
+                    <?php else: ?>
+                        <div class="commodity-chart-grid">
+                            <div class="commodity-chart-card">
+                                <div class="commodity-chart-card-header">
+                                    <h2>Frekuensi (kali)</h2>
+                                    <button type="button" class="commodity-chart-download top-chart-download" data-download-chart="topComparisonFrequencyChart" data-download-metric="frekuensi" data-download-title="Frekuensi (kali)">Unduh PNG</button>
+                                </div>
+                                <div class="commodity-chart-canvas"><canvas id="topComparisonFrequencyChart"></canvas></div>
+                            </div>
+                            <div class="commodity-chart-card">
+                                <div class="commodity-chart-card-header">
+                                    <h2>Volume (satuan komoditas)</h2>
+                                    <button type="button" class="commodity-chart-download top-chart-download" data-download-chart="topComparisonVolumeChart" data-download-metric="volume" data-download-title="Volume (satuan komoditas)">Unduh PNG</button>
+                                </div>
+                                <div class="commodity-chart-canvas"><canvas id="topComparisonVolumeChart"></canvas></div>
+                            </div>
+                            <div class="commodity-chart-card">
+                                <div class="commodity-chart-card-header">
+                                    <h2>Nilai Komoditas (<?= htmlspecialchars($comparisonTopValueUnit, ENT_QUOTES, 'UTF-8') ?> Rp)</h2>
+                                    <button type="button" class="commodity-chart-download top-chart-download" data-download-chart="topComparisonValueChart" data-download-metric="nilai" data-download-title="Nilai Komoditas (<?= htmlspecialchars($comparisonTopValueUnit, ENT_QUOTES, 'UTF-8') ?> Rp)">Unduh PNG</button>
+                                </div>
+                                <div class="commodity-chart-canvas"><canvas id="topComparisonValueChart"></canvas></div>
+                            </div>
+                        </div>
+                        <script>
+                        const annualTopItems = <?= json_encode($comparisonTopCommodities, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+                        const annualTopYears = <?= json_encode($comparisonYears) ?>;
+                        const annualTopValueDivisor = <?= $comparisonTopValueDivisor ?>;
+                        const annualTopValueUnit = <?= json_encode($comparisonTopValueUnit) ?>;
+                        const annualTopLatestYear = annualTopYears[annualTopYears.length - 1];
+                        const annualTopPreviousYear = annualTopYears[annualTopYears.length - 2];
+                        [
+                            ['topComparisonFrequencyChart', 'frequency', 1],
+                            ['topComparisonVolumeChart', 'volume', 1],
+                            ['topComparisonValueChart', 'value', annualTopValueDivisor]
+                        ].forEach(function(chartConfig) {
+                            const metric = chartConfig[1];
+                            const divisor = chartConfig[2];
+                            new Chart(document.getElementById(chartConfig[0]), {
+                                type: 'bar',
+                                data: {
+                                    labels: annualTopItems.map(function(item) {
+                                        const name = item.local_name || item.name;
+                                        return metric === 'volume' ? name + ' (' + item.unit + ')' : name;
+                                    }),
+                                    datasets: annualTopYears.map(function(year) {
+                                        const color = year === annualTopLatestYear
+                                            ? '#2563eb'
+                                            : (year === annualTopPreviousYear ? '#dc2626' : '#94a3b8');
+                                        return {
+                                            label: year,
+                                            data: annualTopItems.map(function(item) {
+                                                return Number(item[metric][year] || 0) / divisor;
+                                            }),
+                                            backgroundColor: color,
+                                            borderColor: color
+                                        };
+                                    })
+                                },
+                                options: {
+                                    indexAxis: 'y',
+                                    responsive: true,
+                                    maintainAspectRatio: false,
+                                    plugins: {
+                                        legend: { position: 'bottom' },
+                                        tooltip: {
+                                            callbacks: {
+                                                title: function(items) {
+                                                    const item = annualTopItems[items[0].dataIndex];
+                                                    return metric === 'volume'
+                                                        ? (item.local_name || item.name) + ' (' + item.unit + ')'
+                                                        : (item.local_name || item.name);
+                                                },
+                                                label: function(context) {
+                                                    const item = annualTopItems[context.dataIndex];
+                                                    const amount = Number(context.raw).toLocaleString('id-ID', { maximumFractionDigits: 2 });
+                                                    const unit = metric === 'value'
+                                                        ? ' ' + annualTopValueUnit
+                                                        : (metric === 'volume' ? ' ' + item.unit : ' kali');
+                                                    return context.dataset.label + ': ' + (metric === 'value' ? 'Rp ' : '') + amount + unit;
+                                                }
+                                            }
+                                        }
+                                    },
+                                    scales: {
+                                        x: {
+                                            beginAtZero: true,
+                                            ticks: {
+                                                callback: function(value) {
+                                                    const amount = Number(value).toLocaleString('id-ID', { maximumFractionDigits: 2 });
+                                                    if (metric === 'value') {
+                                                        return 'Rp ' + amount + (annualTopValueDivisor === 1000000 ? ' Jt' : ' M');
+                                                    }
+                                                    return amount;
+                                                }
+                                            }
+                                        },
+                                        y: { grid: { display: false } }
+                                    }
+                                }
+                            });
+                        });
+                        document.querySelectorAll('.top-chart-download').forEach(function(button) {
+                            button.addEventListener('click', function() {
+                                const canvas = document.getElementById(this.dataset.downloadChart);
+                                const exportCanvas = document.createElement('canvas');
+                                const scale = canvas.width / Math.max(canvas.clientWidth, 1);
+                                const headerHeight = Math.round(68 * scale);
+                                exportCanvas.width = canvas.width;
+                                exportCanvas.height = canvas.height + headerHeight;
+                                const context = exportCanvas.getContext('2d');
+                                if (!context) {
+                                    console.error('Kanvas ekspor grafik tidak dapat dibuat.');
+                                    return;
+                                }
+                                context.fillStyle = '#ffffff';
+                                context.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+                                context.fillStyle = '#17365d';
+                                context.font = '700 ' + Math.round(18 * scale) + 'px Arial, sans-serif';
+                                context.textBaseline = 'top';
+                                context.fillText(this.dataset.downloadTitle, 20 * scale, 12 * scale);
+                                context.fillStyle = '#52606d';
+                                context.font = '400 ' + Math.round(13 * scale) + 'px Arial, sans-serif';
+                                context.fillText(
+                                    'Top ' + <?= (int)$topN ?> + ' | ' + <?= json_encode($labelKegiatan, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?> + ' | ' + annualTopYears.join(' – '),
+                                    20 * scale,
+                                    39 * scale
+                                );
+                                context.drawImage(canvas, 0, headerHeight);
+                                exportCanvas.toBlob(function(blob) {
+                                    if (!blob) {
+                                        console.error('Grafik gagal dikonversi menjadi PNG.');
+                                        return;
+                                    }
+                                    const url = URL.createObjectURL(blob);
+                                    const link = document.createElement('a');
+                                    link.href = url;
+                                    link.download = 'top-<?= (int)$topN ?>-' + button.dataset.downloadMetric + '-' + annualTopYears.join('-') + '.png';
+                                    link.click();
+                                    window.setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+                                }, 'image/png');
+                            });
+                        });
+                        </script>
+                    <?php endif; ?>
+                <?php else: ?>
                 <div class="comparison-chart-grid">
                     <div class="comparison-chart-card"><span>Nilai <?= htmlspecialchars($labelKegiatan) ?> (Miliar Rp)</span><div class="comparison-chart-canvas"><canvas id="comparisonChartNilai"></canvas></div></div>
                     <div class="comparison-chart-card"><span>Volume</span><div class="comparison-chart-canvas"><canvas id="comparisonChartVolume"></canvas></div></div>
                     <div class="comparison-chart-card"><span>Frekuensi</span><div class="comparison-chart-canvas"><canvas id="comparisonChartFrekuensi"></canvas></div></div>
                     <div class="comparison-chart-card"><span><?= htmlspecialchars($isDomestik ? get_label_arah($jenis) : 'Negara Tujuan') ?></span><div class="comparison-chart-canvas"><canvas id="comparisonChartNegara"></canvas></div></div>
                 </div>
-            </div>
             <script>
             const comparisonLabels = <?= json_encode(array_map('nama_bulan_indo', range(1, 12))) ?>;
             const comparisonYears = <?= json_encode($comparisonYears) ?>;
@@ -1168,6 +1370,8 @@ foreach ($comparisonYearOptions as $yearOption) {
                 });
             });
             </script>
+                <?php endif; ?>
+            </div>
         </section>
     <?php endif; ?>
 

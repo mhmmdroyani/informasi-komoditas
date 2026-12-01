@@ -357,6 +357,20 @@ function insert_raw_aggregated_entries($pdo, $jenis, $kategori, $periode, $entri
     return count($entries);
 }
 
+function get_raw_excel_existing_periods(PDO $pdo, string $jenis, string $kategori): array
+{
+    $stmt = $pdo->prepare(
+        "SELECT DISTINCT periode FROM ekspor_komoditas
+         WHERE jenis_kegiatan = ? AND kategori = ?
+             AND periode REGEXP '^[0-9]{4}-(0[1-9]|1[0-2])$'"
+    );
+    $stmt->execute([$jenis, $kategori]);
+    return array_values(array_filter(
+        $stmt->fetchAll(PDO::FETCH_COLUMN),
+        static fn($period) => is_string($period)
+    ));
+}
+
 function mark_raw_excel_month_nihil(PDO $pdo, string $jenis, string $kategori, string $periode): void
 {
     $existing = $pdo->prepare(

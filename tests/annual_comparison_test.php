@@ -67,4 +67,46 @@ expect_same(25.0, $monthly['2023']['nilai'][12], 'Rows should aggregate into the
 expect_same(0.0, $monthly['2023']['nilai'][1], 'Other months should remain zero-filled.');
 expect_same(0.0, $monthly['2022']['nilai'][1], 'A year without rows should still be available as a zero-filled series.');
 
+$annualCommodities = aggregate_comparison_commodities(
+    ['2025', '2026'],
+    [
+        [
+            'periode' => '2025-01',
+            'nama_komoditas' => 'Beras',
+            'frekuensi' => 2,
+            'volume' => 1,
+            'satuan' => 'ton',
+            'nilai_ekspor' => 500000000
+        ],
+        [
+            'periode' => '2025-02',
+            'nama_komoditas' => 'Beras',
+            'frekuensi' => 3,
+            'volume' => 500,
+            'satuan' => 'kg',
+            'nilai_ekspor' => 250000000
+        ],
+        [
+            'periode' => '2026-01',
+            'nama_komoditas' => 'Beras',
+            'frekuensi' => 4,
+            'volume' => 2,
+            'satuan' => 'ton',
+            'nilai_ekspor' => 900000000
+        ],
+        [
+            'periode' => '2024-12',
+            'nama_komoditas' => 'Beras',
+            'frekuensi' => 100,
+            'volume' => 100,
+            'satuan' => 'kg',
+            'nilai_ekspor' => 1000000000
+        ]
+    ]
+);
+expect_same(1, count($annualCommodities), 'Compatible commodity units should be grouped across months and years.');
+expect_same([2025 => 5, 2026 => 4], $annualCommodities[0]['frequency'], 'Annual commodity frequencies should aggregate by year.');
+expect_same([2025 => 1500.0, 2026 => 2000.0], $annualCommodities[0]['volume'], 'Annual compatible volumes should be normalized and aggregated.');
+expect_same([2025 => 750000000.0, 2026 => 900000000.0], $annualCommodities[0]['value'], 'Annual commodity values should aggregate by year.');
+
 echo "Annual comparison tests passed.\n";

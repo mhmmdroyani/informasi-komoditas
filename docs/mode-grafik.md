@@ -4,9 +4,13 @@ Mode Grafik membandingkan tren bulanan antar tahun untuk jenis lalu lintas dan k
 
 - Pilihan **Tahun Awal** dan **Tahun Akhir** menentukan rentang tahun yang ditampilkan, termasuk tahun di antaranya.
 - Grafik menampilkan Januari sampai Desember dengan garis terpisah untuk setiap tahun.
+- Pilihan **Tampilkan** menentukan jumlah komoditas Top 1, 3, 5, atau 10 yang dibandingkan pada grafik batang horizontal tahunan. Pemeringkatan mengikuti metrik urutan yang tersimpan di Board Publik, dihitung dari total pada rentang tahun terpilih.
+- Pilihan **Semua Data** mempertahankan grafik garis bulanan yang sudah ada.
+- Grafik Top membandingkan komoditas yang sama pada setiap tahun terpilih; tahun terakhir berwarna biru dan tahun sebelumnya merah. Setiap grafik Top dapat diunduh sebagai PNG.
 - Tahun yang tersedia adalah tahun dengan setidaknya satu periode data terpublikasi.
-- Nilai, volume, frekuensi, dan jumlah daerah/negara tujuan ditampilkan sebagai grafik terpisah.
+- Pada mode **Semua Data**, nilai, volume, frekuensi, dan jumlah daerah/negara tujuan ditampilkan sebagai grafik terpisah.
 - Bulan tanpa data diisi nol. Volume disetarakan ke kilogram untuk perbandingan.
+- Grafik Nilai Komoditas per komoditas menggunakan satuan Juta Rp bila nilai tertingginya di bawah satu miliar rupiah, sehingga angka seperti Rp 800 juta tidak tampil sebagai 0,8 Miliar.
 
 ## Pengujian
 
@@ -18,8 +22,10 @@ php tests\annual_comparison_test.php
 
 Pemeriksaan manual pada aplikasi:
 
-1. Buka **Mode Grafik**, lalu pilih beberapa tahun.
+1. Buka **Mode Grafik**, pilih **Semua Data**, lalu pilih beberapa tahun.
 2. Pastikan sumbu mendatar berisi Januari–Desember dan legenda membedakan tiap tahun.
-3. Pastikan tahun tanpa data di antara tahun awal dan akhir tetap muncul sebagai garis nol.
-4. Ubah jenis lalu lintas atau kategori, lalu pastikan pilihan tahun dan grafik mengikuti data terpublikasi untuk pilihan tersebut.
-5. Kembali ke Board Publik dan pastikan filter periode bulanan tetap berfungsi.
+3. Pilih Top 1, 3, 5, dan 10; pastikan grafik horizontal menampilkan paling banyak sejumlah komoditas tersebut dan metrik frekuensi, volume, serta nilai.
+4. Pastikan tahun terbaru berwarna biru, tahun sebelumnya merah, dan unduhan masing-masing grafik menghasilkan PNG.
+5. Pastikan tahun tanpa data di antara tahun awal dan akhir tetap muncul sebagai garis nol pada pilihan **Semua Data**.
+6. Ubah jenis lalu lintas atau kategori, lalu pastikan pilihan tahun dan grafik mengikuti data terpublikasi untuk pilihan tersebut.
+7. Kembali ke Board Publik dan pastikan filter periode bulanan tetap berfungsi.

@@ -13,6 +13,7 @@ $currentJenis = $_GET['jenis'] ?? 'domestik_masuk';
 if (!in_array($currentJenis, ['ekspor', 'impor', 'domestik_keluar', 'domestik_masuk'])) {
     $currentJenis = 'domestik_masuk';
 }
+$existingUploadPeriods = get_raw_excel_existing_periods($pdo, $currentJenis, 'hewan');
 
 if (!empty($_GET['msg'])) {
     $message = htmlspecialchars((string)$_GET['msg'], ENT_QUOTES, 'UTF-8');
@@ -71,6 +72,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <div class="card card-pad">
             <form action="" method="POST" enctype="multipart/form-data" style="display: flex; flex-direction: column; gap: 22px;">
                 <?= csrf_field() ?>
+                <input type="hidden" name="mode" id="uploadMode" value="append">
 
                 <!-- Pilihan Jenis Lalu Lintas -->
                 <div>
@@ -180,6 +182,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <script>
     (() => {
         const period = document.getElementById('uploadPeriod');
+        const uploadMode = document.getElementById('uploadMode');
         const periodPicker = document.getElementById('uploadPeriodPicker');
         const nihil = document.getElementById('markNihil');
         const file = document.getElementById('fileExcel');
@@ -189,6 +192,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         const removeFile = document.getElementById('fileExcelRemove');
         const feedback = document.getElementById('fileExcelFeedback');
         const allowedExtensions = /\.(xlsx|xls|csv)$/i;
+        const existingPeriods = new Set(<?= json_encode($existingUploadPeriods, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>);
+        const uploadForm = file.form;
+
+        uploadForm.addEventListener('submit', event => {
+            if (nihil.checked || !existingPeriods.has(period.value)) return;
+            if (!window.confirm(`Data bulan ${period.value} sudah ada. Ganti seluruh data periode ini dengan data dari file terbaru?`)) {
+                event.preventDefault();
+                return;
+            }
+            uploadMode.value = 'replace';
+        });
 
         periodPicker.addEventListener('click', () => {
             if (typeof period.showPicker === 'function') {

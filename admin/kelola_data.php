@@ -411,7 +411,7 @@ if ($jenis === 'domestik_keluar' || $jenis === 'domestik_masuk') {
                                 <th>Daerah Tujuan</th>
                                 <th>Negara Tujuan</th>
                                 <th style="text-align: center;">Status</th>
-                                <th style="text-align: center;">Aksi</th>
+                                <th class="data-table-action-column" style="text-align: center;">Aksi</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -468,7 +468,7 @@ if ($jenis === 'domestik_keluar' || $jenis === 'domestik_masuk') {
                                         <td style="max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="<?= htmlspecialchars($row['negara_tujuan'] ?? '') ?>">
                                             <?= htmlspecialchars($row['negara_tujuan'] ?? '-') ?>
                                         </td>
-                                        <td style="text-align: center; white-space: nowrap;">
+                                        <td class="data-table-action-column" style="text-align: center; white-space: nowrap;">
                                             <?php if ($row['publication_status'] === 'Campuran'): ?>
                                                 <span class="badge badge-neutral" style="background: #fff4d6; color: #795400;">Campuran</span>
                                             <?php elseif ($row['is_published']): ?>
