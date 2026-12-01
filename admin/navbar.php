@@ -59,8 +59,12 @@ $settingsIsOpen = in_array($currentPage, $settingsPages, true);
                 <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h11a2 2 0 012 2v13a2 2 0 01-2 2H8a2 2 0 01-2-2V6a2 2 0 012-2z"/><path d="M6 8H4a2 2 0 00-2 2v10a2 2 0 002 2h13M10 9h7m-7 4h7m-7 4h4"/></svg>
                 <span>Kelola Data</span>
             </a>
+            <a href="../index.php" target="_blank" rel="noopener noreferrer" class="admin-nav-link accent" title="Lihat Board Publik" aria-label="Lihat Board Publik">
+                <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3h7v7m0-7L10 14"/><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/></svg>
+                <span>Lihat Board Publik</span>
+            </a>
             <?php if (is_admin_role()): ?>
-                <div class="admin-nav-dropdown <?= $settingsIsOpen ? 'is-open' : '' ?>">
+                <div class="admin-nav-dropdown admin-nav-settings <?= $settingsIsOpen ? 'is-open' : '' ?>">
                     <button class="admin-nav-link admin-nav-dropdown-toggle <?= $settingsIsOpen ? 'active' : '' ?>" type="button" aria-expanded="<?= $settingsIsOpen ? 'true' : 'false' ?>" title="Setting" aria-label="Setting">
                         <span class="admin-nav-label">
                             <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5v2m0 15v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2.5 12h2m15 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2.5"/></svg>
@@ -84,10 +88,6 @@ $settingsIsOpen = in_array($currentPage, $settingsPages, true);
                     </div>
                 </div>
             <?php endif; ?>
-            <a href="../index.php" target="_blank" rel="noopener noreferrer" class="admin-nav-link accent" title="Lihat Board Publik" aria-label="Lihat Board Publik">
-                <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3h7v7m0-7L10 14"/><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/></svg>
-                <span>Lihat Board Publik</span>
-            </a>
         </div>
 
         <div class="admin-sidebar-footer">
