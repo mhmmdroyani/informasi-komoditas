@@ -222,11 +222,11 @@ if ($compareMode) {
     foreach ($comparisonYears as $year) {
         $comparisonValueMaximum = max(
             $comparisonValueMaximum,
-            array_sum($comparisonMonthly[$year]['nilai'])
+            max($comparisonMonthly[$year]['nilai'])
         );
         $comparisonVolumeMaximum = max(
             $comparisonVolumeMaximum,
-            array_sum($comparisonMonthly[$year]['volume'])
+            max($comparisonMonthly[$year]['volume'])
         );
     }
 }
@@ -602,22 +602,22 @@ foreach ($data as $idx => $row) {
     }
 }
 $selectedCommodityChart = $commodityComparisonData[$requestedCommodityChartKey] ?? null;
-$commodityYearlyValueMaximum = 0.0;
-$commodityYearlyVolumeMaximum = 0.0;
+$commodityChartValueMaximum = 0.0;
+$commodityChartVolumeMaximum = 0.0;
 if ($selectedCommodityChart) {
     foreach ($commodityComparisonYears as $year) {
-        $commodityYearlyValueMaximum = max(
-            $commodityYearlyValueMaximum,
-            array_sum($selectedCommodityChart['value'][$year])
+        $commodityChartValueMaximum = max(
+            $commodityChartValueMaximum,
+            max($selectedCommodityChart['value'][$year])
         );
-        $commodityYearlyVolumeMaximum = max(
-            $commodityYearlyVolumeMaximum,
-            array_sum($selectedCommodityChart['volume'][$year])
+        $commodityChartVolumeMaximum = max(
+            $commodityChartVolumeMaximum,
+            max($selectedCommodityChart['volume'][$year])
         );
     }
 }
-$commodityValueChartScale = comparison_chart_scale('value', $commodityYearlyValueMaximum);
-$commodityVolumeChartScale = comparison_chart_scale('volume', $commodityYearlyVolumeMaximum);
+$commodityValueChartScale = comparison_chart_scale('value', $commodityChartValueMaximum);
+$commodityVolumeChartScale = comparison_chart_scale('volume', $commodityChartVolumeMaximum);
 $commodityValueChartDivisor = $commodityValueChartScale['divisor'];
 $commodityValueChartUnit = $commodityValueChartScale['unit'];
 $commodityVolumeChartDivisor = $commodityVolumeChartScale['divisor'];
@@ -986,15 +986,12 @@ foreach ($comparisonYearOptions as $yearOption) {
                                         const year = context.dataset.label;
                                         const rawValue = Number(commodityComparison[metric][year][context.dataIndex] || 0);
                                         if (metric === 'value' || metric === 'volume') {
-                                            const yearTotal = commodityComparison[metric][year].reduce(function(total, value) {
-                                                return total + Number(value || 0);
-                                            }, 0);
                                             const divisor = metric === 'value'
-                                                ? (yearTotal >= 1000000000 ? 1000000000 : 1000000)
-                                                : (yearTotal >= 1000 ? 1000 : 1);
+                                                ? (rawValue >= 1000000000 ? 1000000000 : 1000000)
+                                                : (rawValue >= 1000 ? 1000 : 1);
                                             const unit = metric === 'value'
-                                                ? (yearTotal >= 1000000000 ? 'Miliar Rp' : 'Juta Rp')
-                                                : (yearTotal >= 1000 ? 'Ton' : 'kg');
+                                                ? (rawValue >= 1000000000 ? 'Miliar Rp' : 'Juta Rp')
+                                                : (rawValue >= 1000 ? 'Ton' : 'kg');
                                             return year + ': ' + (metric === 'value' ? 'Rp ' : '')
                                                 + (rawValue / divisor).toLocaleString('id-ID', { maximumFractionDigits: 2 })
                                                 + ' ' + unit;
@@ -1487,16 +1484,13 @@ foreach ($comparisonYearOptions as $yearOption) {
                                             return context.dataset.label + ': ' + Number(context.raw).toLocaleString('id-ID');
                                         }
                                         const yearData = comparisonYearData[context.dataset.label][metric] || {};
-                                        const annualTotal = Object.values(yearData).reduce(function(total, value) {
-                                            return total + Number(value || 0);
-                                        }, 0);
-                                        const divisor = metric === 'nilai'
-                                            ? (annualTotal >= 1000000000 ? 1000000000 : 1000000)
-                                            : (annualTotal >= 1000 ? 1000 : 1);
-                                        const unit = metric === 'nilai'
-                                            ? (annualTotal >= 1000000000 ? 'Miliar Rp' : 'Juta Rp')
-                                            : (annualTotal >= 1000 ? 'Ton' : 'kg');
                                         const rawValue = Number(yearData[context.dataIndex + 1] || 0);
+                                        const divisor = metric === 'nilai'
+                                            ? (rawValue >= 1000000000 ? 1000000000 : 1000000)
+                                            : (rawValue >= 1000 ? 1000 : 1);
+                                        const unit = metric === 'nilai'
+                                            ? (rawValue >= 1000000000 ? 'Miliar Rp' : 'Juta Rp')
+                                            : (rawValue >= 1000 ? 'Ton' : 'kg');
                                         return context.dataset.label + ': '
                                             + (metric === 'nilai' ? 'Rp ' : '')
                                             + (rawValue / divisor).toLocaleString('id-ID', { maximumFractionDigits: 2 })

@@ -7,8 +7,8 @@ Mode Grafik membandingkan tren bulanan antar tahun untuk jenis lalu lintas dan k
 - Pilihan **Tampilkan** menentukan jumlah komoditas Top 1, 3, 5, atau 10 yang dibandingkan pada grafik batang vertikal berkelompok tahunan dengan sumbu logaritmik. Pemeringkatan mengikuti metrik urutan yang tersimpan di Board Publik, dihitung dari total pada rentang tahun terpilih.
 - Pilihan **Semua Data** mempertahankan grafik garis bulanan yang sudah ada.
 - Grafik Top membandingkan komoditas yang sama pada setiap tahun terpilih; tahun terakhir berwarna biru dan tahun sebelumnya merah. Nilai nol tidak ditampilkan pada sumbu logaritmik. Setiap grafik Top dapat diunduh sebagai PNG.
-- Pada grafik Nilai dan Volume, label tiap tahun memakai satuan berdasarkan nilai tahun/komoditas tersebut: di bawah Rp1 miliar menggunakan Juta Rp, mulai Rp1 miliar menggunakan Miliar; volume di bawah 1.000 kg menggunakan kg, mulai 1.000 kg menggunakan Ton.
-- Satuan sumbu Y pada grafik Nilai dan Volume mengikuti nilai tahunan tertinggi di grafik. Aturan ini berlaku untuk grafik per komoditas, Mode Grafik Top, dan Mode Grafik Semua Data. Tooltip tetap menampilkan satuan tiap tahun secara terpisah.
+- Pada grafik Top, setiap batang Nilai dan Volume memakai satuan berdasarkan nilai batangnya: di bawah Rp1 miliar menggunakan Juta Rp, mulai Rp1 miliar menggunakan Miliar; volume di bawah 1.000 kg menggunakan kg, mulai 1.000 kg menggunakan Ton. Pada grafik garis bulanan, tooltip memakai satuan berdasarkan nilai titik bulan tersebut.
+- Satuan sumbu Y pada grafik Nilai dan Volume mengikuti nilai titik/batang tertinggi yang diplot. Aturan ini berlaku untuk grafik per komoditas serta Mode Grafik Top dan Semua Data. Tooltip tetap menunjukkan satuan yang sesuai untuk setiap nilai.
 - Tahun yang tersedia adalah tahun dengan setidaknya satu periode data terpublikasi.
 - Pada mode **Semua Data**, nilai, volume, frekuensi, dan jumlah daerah/negara tujuan ditampilkan sebagai grafik terpisah.
 - Bulan tanpa data diisi nol. Volume disetarakan ke kilogram untuk perbandingan.
