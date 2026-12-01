@@ -22,6 +22,27 @@ function published_comparison_years(array $periods): array
     return $years;
 }
 
+function comparison_chart_scale(string $metric, float $maximum): array
+{
+    if ($metric === 'value' || $metric === 'nilai') {
+        return $maximum >= 1000000000
+            ? ['divisor' => 1000000000, 'unit' => 'Miliar']
+            : ['divisor' => 1000000, 'unit' => 'Juta'];
+    }
+
+    if ($metric === 'volume') {
+        return $maximum >= 1000
+            ? ['divisor' => 1000, 'unit' => 'Ton']
+            : ['divisor' => 1, 'unit' => 'kg'];
+    }
+
+    if ($metric === 'frequency' || $metric === 'frekuensi') {
+        return ['divisor' => 1, 'unit' => 'kali'];
+    }
+
+    throw new InvalidArgumentException('Metrik grafik perbandingan tidak dikenal.');
+}
+
 function aggregate_comparison_months(array $years, array $rows): array
 {
     $monthly = [];

@@ -18,6 +18,27 @@ expect_same(
     'Only distinct valid published years should be listed in chronological order.'
 );
 
+expect_same(
+    ['divisor' => 1000000, 'unit' => 'Juta'],
+    comparison_chart_scale('value', 999999999),
+    'Values below one billion should use Juta.'
+);
+expect_same(
+    ['divisor' => 1000000000, 'unit' => 'Miliar'],
+    comparison_chart_scale('value', 1000000000),
+    'Values at or above one billion should use Miliar.'
+);
+expect_same(
+    ['divisor' => 1, 'unit' => 'kg'],
+    comparison_chart_scale('volume', 999.99),
+    'Volumes below one thousand kilograms should use kg.'
+);
+expect_same(
+    ['divisor' => 1000, 'unit' => 'Ton'],
+    comparison_chart_scale('volume', 1000),
+    'Volumes at or above one thousand kilograms should use Ton.'
+);
+
 $monthly = aggregate_comparison_months(
     ['2022', '2023', '2024'],
     [
