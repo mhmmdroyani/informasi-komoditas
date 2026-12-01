@@ -10,7 +10,7 @@ Mode Grafik membandingkan tren bulanan antar tahun untuk jenis lalu lintas dan k
 - Tahun yang tersedia adalah tahun dengan setidaknya satu periode data terpublikasi.
 - Pada mode **Semua Data**, nilai, volume, frekuensi, dan jumlah daerah/negara tujuan ditampilkan sebagai grafik terpisah.
 - Bulan tanpa data diisi nol. Volume disetarakan ke kilogram untuk perbandingan.
-- Grafik Nilai Komoditas per komoditas menggunakan satuan Juta Rp bila nilai tertingginya di bawah satu miliar rupiah, sehingga angka seperti Rp 800 juta tidak tampil sebagai 0,8 Miliar.
+- Grafik Nilai Komoditas per komoditas selalu menggunakan satuan Juta Rp pada tooltip dan sumbu Y. Skala tetap linear, sehingga perubahan satuan tidak mengubah perbandingan tinggi antar nilai.
 
 ## Pengujian
 

@@ -2,6 +2,8 @@
 // admin/navbar.php
 $admin = current_admin();
 $currentPage = basename($_SERVER['PHP_SELF']);
+$settingsPages = ['users.php', 'activity_log.php'];
+$settingsIsOpen = in_array($currentPage, $settingsPages, true);
 ?>
 <div class="admin-mobile-header">
     <button class="admin-menu-toggle" id="adminMenuToggle" type="button" aria-controls="adminSidebar" aria-expanded="false" aria-label="Buka menu navigasi">
@@ -57,24 +59,35 @@ $currentPage = basename($_SERVER['PHP_SELF']);
                 <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h11a2 2 0 012 2v13a2 2 0 01-2 2H8a2 2 0 01-2-2V6a2 2 0 012-2z"/><path d="M6 8H4a2 2 0 00-2 2v10a2 2 0 002 2h13M10 9h7m-7 4h7m-7 4h4"/></svg>
                 <span>Kelola Data</span>
             </a>
-            <?php if (is_admin_role()): ?>
-                <a href="users.php" class="admin-nav-link <?= $currentPage === 'users.php' ? 'active' : '' ?>" title="Kelola Pengguna" aria-label="Kelola Pengguna">
-                    <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0M16 5a3.5 3.5 0 010 7m2 2a5 5 0 013.5 5"/></svg>
-                    <span>Kelola Pengguna</span>
-                </a>
-                <a href="activity_log.php" class="admin-nav-link <?= $currentPage === 'activity_log.php' ? 'active' : '' ?>" title="Log Aktivitas" aria-label="Log Aktivitas">
-                    <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-                    <span>Log Aktivitas</span>
-                </a>
-            <?php endif; ?>
-            <a href="https://drive.google.com/drive/folders/1EEVkP8vl2quybYp1euJc9kKdqNVmVV89?usp=sharing" target="_blank" rel="noopener noreferrer" class="admin-nav-link" title="Data Mentah" aria-label="Data Mentah">
-                <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 012-2h5l2 2h7a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/><path d="M3 10h18"/></svg>
-                <span>Data Mentah</span>
-            </a>
             <a href="../index.php" target="_blank" rel="noopener noreferrer" class="admin-nav-link accent" title="Lihat Board Publik" aria-label="Lihat Board Publik">
                 <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3h7v7m0-7L10 14"/><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/></svg>
                 <span>Lihat Board Publik</span>
             </a>
+            <?php if (is_admin_role()): ?>
+                <div class="admin-nav-dropdown <?= $settingsIsOpen ? 'is-open' : '' ?>">
+                    <button class="admin-nav-link admin-nav-dropdown-toggle <?= $settingsIsOpen ? 'active' : '' ?>" type="button" aria-expanded="<?= $settingsIsOpen ? 'true' : 'false' ?>" title="Setting" aria-label="Setting">
+                        <span class="admin-nav-label">
+                            <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1-1.6 2.8-.2-.1a1.7 1.7 0 00-1.8.2l-.2.1h-3.2l-.1-.2a1.7 1.7 0 00-1.5-1.1h-.2l-1.6-2.8.1-.2a1.7 1.7 0 00-.5-1.7l-.2-.1v-3.2l.2-.1a1.7 1.7 0 00.5-1.7l-.1-.2 1.6-2.8h.2a1.7 1.7 0 001.5-1.1l.1-.2h3.2l.2.1a1.7 1.7 0 001.8.2l.2-.1 1.6 2.8-.1.1a1.7 1.7 0 00-.3 1.9v.2l.1.2v3.2l-.2.1a1.7 1.7 0 00-.3 1.5z"/></svg>
+                            <span>Setting</span>
+                        </span>
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+                    </button>
+                    <div class="admin-nav-dropdown-panel">
+                        <a href="users.php" class="admin-nav-dropdown-item <?= $currentPage === 'users.php' ? 'active' : '' ?>" title="Kelola Pengguna" aria-label="Kelola Pengguna">
+                            <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0M16 5a3.5 3.5 0 010 7m2 2a5 5 0 013.5 5"/></svg>
+                            <span>Kelola Pengguna</span>
+                        </a>
+                        <a href="activity_log.php" class="admin-nav-dropdown-item <?= $currentPage === 'activity_log.php' ? 'active' : '' ?>" title="Log Aktivitas" aria-label="Log Aktivitas">
+                            <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                            <span>Log Aktivitas</span>
+                        </a>
+                        <a href="https://drive.google.com/drive/folders/1EEVkP8vl2quybYp1euJc9kKdqNVmVV89?usp=sharing" target="_blank" rel="noopener noreferrer" class="admin-nav-dropdown-item" title="Data Mentah" aria-label="Data Mentah">
+                            <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 012-2h5l2 2h7a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/><path d="M3 10h18"/></svg>
+                            <span>Data Mentah</span>
+                        </a>
+                    </div>
+                </div>
+            <?php endif; ?>
         </div>
 
         <div class="admin-sidebar-footer">
@@ -99,8 +112,6 @@ $currentPage = basename($_SERVER['PHP_SELF']);
     const toggle = document.getElementById('adminMenuToggle');
     const close = document.getElementById('adminSidebarClose');
     const backdrop = document.getElementById('adminSidebarBackdrop');
-    const uploadGroup = document.querySelector('.admin-nav-dropdown');
-    const uploadToggle = document.querySelector('.admin-nav-dropdown-toggle');
     const scrollKey = 'adminFilterScroll';
     const pinnedKey = 'adminSidebarPinned';
     const desktopSidebar = window.matchMedia('(min-width: 901px)');
@@ -224,9 +235,12 @@ $currentPage = basename($_SERVER['PHP_SELF']);
             if (window.matchMedia('(max-width: 900px)').matches) setSidebarOpen(false);
         });
     });
-    uploadToggle.addEventListener('click', () => {
-        const isOpen = uploadGroup.classList.toggle('is-open');
-        uploadToggle.setAttribute('aria-expanded', String(isOpen));
+    sidebar.querySelectorAll('.admin-nav-dropdown').forEach((group) => {
+        const dropdownToggle = group.querySelector('.admin-nav-dropdown-toggle');
+        dropdownToggle.addEventListener('click', () => {
+            const isOpen = group.classList.toggle('is-open');
+            dropdownToggle.setAttribute('aria-expanded', String(isOpen));
+        });
     });
     document.addEventListener('keydown', (event) => {
         if (event.key === 'Escape' && sidebar.classList.contains('is-open')) setSidebarOpen(false);

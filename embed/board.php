@@ -582,17 +582,8 @@ foreach ($data as $idx => $row) {
     }
 }
 $selectedCommodityChart = $commodityComparisonData[$requestedCommodityChartKey] ?? null;
-$selectedCommodityValueMaximum = 0.0;
-if ($selectedCommodityChart !== null) {
-    foreach ($commodityComparisonYears as $year) {
-        $selectedCommodityValueMaximum = max(
-            $selectedCommodityValueMaximum,
-            ...array_values($selectedCommodityChart['value'][$year])
-        );
-    }
-}
-$commodityValueChartDivisor = $selectedCommodityValueMaximum < 1000000000 ? 1000000 : 1000000000;
-$commodityValueChartUnit = $commodityValueChartDivisor === 1000000 ? 'Juta' : 'Miliar';
+$commodityValueChartDivisor = 1000000;
+$commodityValueChartUnit = 'Juta';
 $hiddenItems = $topN > 0 ? array_slice($allData, $topN) : [];
 if ($hiddenItems !== []) {
     $otherDestinationCounts = [];
@@ -965,8 +956,9 @@ foreach ($comparisonYearOptions as $yearOption) {
                                 ticks: {
                                     callback: metric === 'value'
                                         ? function(value) {
-                                            const suffix = commodityValueChartDivisor === 1000000 ? 'Jt' : 'M';
-                                            return 'Rp ' + Number(value).toLocaleString('id-ID') + ' ' + suffix;
+                                            return 'Rp ' + Number(value).toLocaleString('id-ID', {
+                                                maximumFractionDigits: 2
+                                            }) + ' Jt';
                                         }
                                         : function(value) { return Number(value).toLocaleString('id-ID'); }
                                 }
