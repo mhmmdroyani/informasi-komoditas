@@ -1166,27 +1166,36 @@ foreach ($comparisonYearOptions as $yearOption) {
                             <p>Belum ada komoditas terpublikasi untuk rentang tahun yang dipilih.</p>
                         </div>
                     <?php else: ?>
-                        <div class="commodity-chart-grid">
+                        <div class="comparison-top-chart-grid">
                             <div class="commodity-chart-card">
                                 <div class="commodity-chart-card-header">
-                                    <h2>Frekuensi (kali)</h2>
+                                    <div>
+                                        <h2>Frekuensi</h2>
+                                        <p class="comparison-top-chart-subtitle">Satuan: kali</p>
+                                    </div>
                                     <button type="button" class="commodity-chart-download top-chart-download" data-download-chart="topComparisonFrequencyChart" data-download-metric="frekuensi" data-download-title="Frekuensi (kali)">Unduh PNG</button>
                                 </div>
-                                <div class="commodity-chart-canvas"><canvas id="topComparisonFrequencyChart"></canvas></div>
+                                <div class="comparison-top-chart-canvas"><canvas id="topComparisonFrequencyChart"></canvas></div>
                             </div>
                             <div class="commodity-chart-card">
                                 <div class="commodity-chart-card-header">
-                                    <h2>Volume (satuan komoditas)</h2>
+                                    <div>
+                                        <h2>Volume</h2>
+                                        <p class="comparison-top-chart-subtitle">Satuan mengikuti tabel sumber</p>
+                                    </div>
                                     <button type="button" class="commodity-chart-download top-chart-download" data-download-chart="topComparisonVolumeChart" data-download-metric="volume" data-download-title="Volume (satuan komoditas)">Unduh PNG</button>
                                 </div>
-                                <div class="commodity-chart-canvas"><canvas id="topComparisonVolumeChart"></canvas></div>
+                                <div class="comparison-top-chart-canvas"><canvas id="topComparisonVolumeChart"></canvas></div>
                             </div>
                             <div class="commodity-chart-card">
                                 <div class="commodity-chart-card-header">
-                                    <h2>Nilai Komoditas (<?= htmlspecialchars($comparisonTopValueUnit, ENT_QUOTES, 'UTF-8') ?> Rp)</h2>
+                                    <div>
+                                        <h2>Nilai Komoditas</h2>
+                                        <p class="comparison-top-chart-subtitle">Satuan: <?= htmlspecialchars($comparisonTopValueUnit, ENT_QUOTES, 'UTF-8') ?> Rp</p>
+                                    </div>
                                     <button type="button" class="commodity-chart-download top-chart-download" data-download-chart="topComparisonValueChart" data-download-metric="nilai" data-download-title="Nilai Komoditas (<?= htmlspecialchars($comparisonTopValueUnit, ENT_QUOTES, 'UTF-8') ?> Rp)">Unduh PNG</button>
                                 </div>
-                                <div class="commodity-chart-canvas"><canvas id="topComparisonValueChart"></canvas></div>
+                                <div class="comparison-top-chart-canvas"><canvas id="topComparisonValueChart"></canvas></div>
                             </div>
                         </div>
                         <script>
@@ -1196,6 +1205,7 @@ foreach ($comparisonYearOptions as $yearOption) {
                         const annualTopValueUnit = <?= json_encode($comparisonTopValueUnit) ?>;
                         const annualTopLatestYear = annualTopYears[annualTopYears.length - 1];
                         const annualTopPreviousYear = annualTopYears[annualTopYears.length - 2];
+                        const logSuperscriptDigits = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
                         [
                             ['topComparisonFrequencyChart', 'frequency', 1],
                             ['topComparisonVolumeChart', 'volume', 1],
@@ -1203,6 +1213,18 @@ foreach ($comparisonYearOptions as $yearOption) {
                         ].forEach(function(chartConfig) {
                             const metric = chartConfig[1];
                             const divisor = chartConfig[2];
+                            const hasPositiveValues = annualTopItems.some(function(item) {
+                                return annualTopYears.some(function(year) {
+                                    return Number(item[metric][year] || 0) > 0;
+                                });
+                            });
+                            if (!hasPositiveValues) {
+                                const canvas = document.getElementById(chartConfig[0]);
+                                canvas.parentElement.innerHTML = '<p class="comparison-top-chart-empty">Tidak ada nilai positif untuk ditampilkan pada skala logaritmik.</p>';
+                                const downloadButton = document.querySelector('.top-chart-download[data-download-chart="' + chartConfig[0] + '"]');
+                                if (downloadButton) downloadButton.hidden = true;
+                                return;
+                            }
                             new Chart(document.getElementById(chartConfig[0]), {
                                 type: 'bar',
                                 data: {
@@ -1217,19 +1239,47 @@ foreach ($comparisonYearOptions as $yearOption) {
                                         return {
                                             label: year,
                                             data: annualTopItems.map(function(item) {
-                                                return Number(item[metric][year] || 0) / divisor;
+                                                const value = Number(item[metric][year] || 0);
+                                                return value > 0 ? value / divisor : null;
                                             }),
                                             backgroundColor: color,
                                             borderColor: color
                                         };
                                     })
                                 },
+                                plugins: [{
+                                    id: 'topComparisonValueLabels',
+                                    afterDatasetsDraw: function(chart) {
+                                        const context = chart.ctx;
+                                        context.save();
+                                        context.font = '600 10px Inter, Arial, sans-serif';
+                                        context.fillStyle = '#334155';
+                                        context.textAlign = 'left';
+                                        context.textBaseline = 'middle';
+                                        chart.data.datasets.forEach(function(dataset, datasetIndex) {
+                                            const meta = chart.getDatasetMeta(datasetIndex);
+                                            meta.data.forEach(function(bar, dataIndex) {
+                                                const rawValue = dataset.data[dataIndex];
+                                                if (rawValue === null || rawValue === undefined) return;
+                                                const label = metric === 'value'
+                                                    ? Number(rawValue).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + (annualTopValueDivisor === 1000000 ? ' Jt' : ' M')
+                                                    : Number(rawValue).toLocaleString('id-ID', { notation: 'compact', maximumFractionDigits: 1 });
+                                                context.save();
+                                                context.translate(bar.x, Math.max(14, bar.y - 5));
+                                                context.rotate(-Math.PI / 2);
+                                                context.fillText(label, 0, 0);
+                                                context.restore();
+                                            });
+                                        });
+                                        context.restore();
+                                    }
+                                }],
                                 options: {
-                                    indexAxis: 'y',
                                     responsive: true,
                                     maintainAspectRatio: false,
+                                    layout: { padding: { top: 46, right: 12, bottom: 8 } },
                                     plugins: {
-                                        legend: { position: 'bottom' },
+                                        legend: { position: 'top', align: 'end' },
                                         tooltip: {
                                             callbacks: {
                                                 title: function(items) {
@@ -1251,18 +1301,31 @@ foreach ($comparisonYearOptions as $yearOption) {
                                     },
                                     scales: {
                                         x: {
-                                            beginAtZero: true,
                                             ticks: {
-                                                callback: function(value) {
-                                                    const amount = Number(value).toLocaleString('id-ID', { maximumFractionDigits: 2 });
-                                                    if (metric === 'value') {
-                                                        return 'Rp ' + amount + (annualTopValueDivisor === 1000000 ? ' Jt' : ' M');
-                                                    }
-                                                    return amount;
-                                                }
+                                                minRotation: 45,
+                                                maxRotation: 45,
+                                                autoSkip: false,
+                                                align: 'end'
                                             }
                                         },
-                                        y: { grid: { display: false } }
+                                        y: {
+                                            type: 'logarithmic',
+                                            title: {
+                                                display: true,
+                                                text: metric === 'value'
+                                                    ? 'Nilai (' + annualTopValueUnit + ' Rp)'
+                                                    : (metric === 'frequency' ? 'Frekuensi (kali)' : 'Volume')
+                                            },
+                                            grid: { color: '#dbe3ee', borderDash: [3, 3] },
+                                            ticks: {
+                                                callback: function(value) {
+                                                    const exponent = Math.log10(Number(value));
+                                                    const roundedExponent = Math.round(exponent);
+                                                    if (Math.abs(exponent - roundedExponent) > 0.000001) return '';
+                                                    return '10' + String(roundedExponent).split('').map(digit => logSuperscriptDigits[digit]).join('');
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             });

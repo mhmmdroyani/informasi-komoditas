@@ -788,6 +788,35 @@ body {
   gap: 14px;
 }
 
+.comparison-top-chart-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.comparison-top-chart-canvas {
+  height: 480px;
+}
+
+.comparison-top-chart-grid .commodity-chart-card-header h2 {
+  color: var(--brand-dark);
+  font-size: 22px;
+  text-transform: uppercase;
+}
+
+.comparison-top-chart-subtitle {
+  margin: 3px 0 0;
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+
+.comparison-top-chart-empty {
+  margin: 0;
+  padding: 28px 12px;
+  color: var(--ink-muted);
+  text-align: center;
+}
+
 .commodity-chart-card {
   min-width: 0;
   padding: 14px;
@@ -1035,6 +1064,10 @@ body {
     grid-template-columns: 1fr;
   }
 
+  .comparison-top-chart-canvas {
+    height: 440px;
+  }
+
   .commodity-summary-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1056,6 +1089,9 @@ body {
   }
   .commodity-summary-grid {
     grid-template-columns: 1fr;
+  }
+  .comparison-top-chart-canvas {
+    height: 400px;
   }
   .board-hero-title {
     font-size: 22px;
