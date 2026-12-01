@@ -67,13 +67,13 @@ $currentPage = basename($_SERVER['PHP_SELF']);
                     <span>Log Aktivitas</span>
                 </a>
             <?php endif; ?>
-            <a href="../index.php" target="_blank" rel="noopener noreferrer" class="admin-nav-link accent" title="Lihat Board Publik" aria-label="Lihat Board Publik">
-                <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3h7v7m0-7L10 14"/><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/></svg>
-                <span>Lihat Board Publik</span>
-            </a>
             <a href="https://drive.google.com/drive/folders/1EEVkP8vl2quybYp1euJc9kKdqNVmVV89?usp=sharing" target="_blank" rel="noopener noreferrer" class="admin-nav-link" title="Data Mentah" aria-label="Data Mentah">
                 <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 012-2h5l2 2h7a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/><path d="M3 10h18"/></svg>
                 <span>Data Mentah</span>
+            </a>
+            <a href="../index.php" target="_blank" rel="noopener noreferrer" class="admin-nav-link accent" title="Lihat Board Publik" aria-label="Lihat Board Publik">
+                <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3h7v7m0-7L10 14"/><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/></svg>
+                <span>Lihat Board Publik</span>
             </a>
         </div>
 
