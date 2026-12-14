@@ -4,6 +4,13 @@ require_once __DIR__ . '/../vendor/autoload.php';
 require_once __DIR__ . '/../includes/period_aggregation.php';
 require_once __DIR__ . '/../includes/raw_excel_import.php';
 
+if (!function_exists('clean_number')) {
+    function clean_number($value)
+    {
+        return is_numeric($value) ? (float)$value : 0.0;
+    }
+}
+
 function expect_core_same($expected, $actual, string $message): void
 {
     if ($expected !== $actual) {
@@ -110,6 +117,42 @@ expect_core_same(true, $readFilter->readCell('AJ', 8), 'The Excel filter should 
 expect_core_same(true, $readFilter->readCell('AO', 12), 'The Excel filter should include required columns in data rows.');
 expect_core_same(false, $readFilter->readCell('AK', 9), 'The Excel filter should exclude unrelated columns.');
 expect_core_same(false, $readFilter->readCell('AJ', 13), 'The Excel filter should exclude rows outside its range.');
+
+$temporaryFile = tempnam(sys_get_temp_dir(), 'raw-excel-');
+$xlsxFile = $temporaryFile . '.xlsx';
+unlink($temporaryFile);
+try {
+    $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+    $sheet = $spreadsheet->getActiveSheet();
+    $sheet->setTitle('Ops');
+    $sheet->fromArray([
+        $exportHeader,
+        ['Ikan', 'Ikan Tuna', 1000, 'kg', 100, 'Banjar', 'Jakarta', 'Malaysia'],
+        ['Ikan', 'Udang', 1, 'kg', 50, 'Kotabaru', 'Jakarta', 'Malaysia'],
+        ['Ikan', 'Ikan Tuna', 500, 'kg', 200, 'Tanah Laut', 'Jakarta', 'Vietnam']
+    ]);
+    \PhpOffice\PhpSpreadsheet\IOFactory::createWriter($spreadsheet, 'Xlsx')->save($xlsxFile);
+    $spreadsheet->disconnectWorksheets();
+    unset($spreadsheet);
+
+    $chunkedEntries = aggregate_raw_excel_file(
+        $xlsxFile,
+        'Ops',
+        'ekspor',
+        ['row' => 1, 'columns' => $expectedColumns],
+        4,
+        2
+    );
+    expect_core_same(2, count($chunkedEntries), 'Chunked Excel imports should retain distinct commodity groups.');
+    expect_core_same(2, $chunkedEntries[0]['frekuensi'], 'Chunked Excel imports should merge matching rows across batches.');
+    expect_core_same(1500.0, $chunkedEntries[0]['volume'], 'Chunked Excel imports should sum volume across batches.');
+    expect_core_same(300.0, $chunkedEntries[0]['nilai_ekspor'], 'Chunked Excel imports should sum value across batches.');
+    expect_core_same('Banjar, Tanah Laut', $chunkedEntries[0]['daerah_asal'], 'Chunked Excel imports should preserve unique locations.');
+} finally {
+    if (is_file($xlsxFile)) {
+        unlink($xlsxFile);
+    }
+}
 
 $mergedEntries = merge_raw_excel_entries(
     [[

@@ -96,6 +96,72 @@ function ensure_monthly_raw_columns($pdo)
     }
 }
 
+function add_raw_excel_row_to_groups(array &$groups, array $row, array $columns)
+{
+    $nama = trim((string)($row[$columns['komoditas']] ?? ''));
+    if ($nama === '' || preg_match('/^(total|jumlah|subtotal)$/i', $nama)) {
+        return;
+    }
+
+    $volume = clean_number($row[$columns['volume']] ?? 0);
+    $nilai = clean_number($row[$columns['nilai']] ?? 0);
+    $unit = trim((string)($row[$columns['satuan']] ?? '')) ?: 'Tidak diketahui';
+    $normalizedVolume = normalize_compatible_volume_unit($volume, $unit);
+    $volume = $normalizedVolume['volume'];
+    $unit = $normalizedVolume['unit'];
+    $klasifikasi = trim((string)($row[$columns['klasifikasi']] ?? ''));
+    $daerahAsal = trim((string)($row[$columns['daerah_asal']] ?? ''));
+    $daerahTujuan = trim((string)($row[$columns['daerah_tujuan']] ?? ''));
+    $negaraTujuan = trim((string)($row[$columns['negara_tujuan']] ?? ''));
+
+    $key = raw_excel_group_key($nama, $unit);
+    if (!isset($groups[$key])) {
+        $groups[$key] = [
+            'klasifikasi' => $klasifikasi,
+            'nama_komoditas' => $nama,
+            'frekuensi' => 0,
+            'volume' => 0.0,
+            'satuan' => $unit,
+            'nilai_ekspor' => 0.0,
+            'daerah_asal' => [],
+            'daerah_tujuan' => [],
+            'negara_tujuan' => []
+        ];
+    }
+    $groups[$key]['frekuensi']++;
+    $groups[$key]['volume'] += $volume;
+    $groups[$key]['nilai_ekspor'] += $nilai;
+    foreach ([
+        'daerah_asal' => $daerahAsal,
+        'daerah_tujuan' => $daerahTujuan,
+        'negara_tujuan' => $negaraTujuan
+    ] as $field => $value) {
+        if ($value !== '') {
+            $groups[$key][$field][strtolower($value)] = $value;
+        }
+    }
+}
+
+function finish_raw_excel_groups(array $groups): array
+{
+    $result = [];
+    foreach ($groups as $group) {
+        $result[] = [
+            'klasifikasi' => $group['klasifikasi'],
+            'nama_komoditas' => $group['nama_komoditas'],
+            'frekuensi' => (int)$group['frekuensi'],
+            'volume' => (float)$group['volume'],
+            'satuan' => $group['satuan'],
+            'nilai_ekspor' => (float)$group['nilai_ekspor'],
+            'daerah_asal' => implode(', ', array_values($group['daerah_asal'])),
+            'daerah_tujuan' => implode(', ', array_values($group['daerah_tujuan'])),
+            'negara_tujuan' => implode(', ', array_values($group['negara_tujuan']))
+        ];
+    }
+
+    return $result;
+}
+
 function aggregate_raw_excel_rows($rows, $jenis = '')
 {
     $headerRow = null;
@@ -114,68 +180,17 @@ function aggregate_raw_excel_rows($rows, $jenis = '')
 
     $groups = [];
     for ($i = $headerRow + 1; $i < count($rows); $i++) {
-        $row = $rows[$i];
-        $nama = trim((string)($row[$columns['komoditas']] ?? ''));
-        if ($nama === '' || preg_match('/^(total|jumlah|subtotal)$/i', $nama)) {
-            continue;
-        }
-
-        $volume = clean_number($row[$columns['volume']] ?? 0);
-        $nilai = clean_number($row[$columns['nilai']] ?? 0);
-        $unit = trim((string)($row[$columns['satuan']] ?? '')) ?: 'Tidak diketahui';
-        $normalizedVolume = normalize_compatible_volume_unit($volume, $unit);
-        $volume = $normalizedVolume['volume'];
-        $unit = $normalizedVolume['unit'];
-        $klasifikasi = trim((string)($row[$columns['klasifikasi']] ?? ''));
-        $daerahAsal = trim((string)($row[$columns['daerah_asal']] ?? ''));
-        $daerahTujuan = trim((string)($row[$columns['daerah_tujuan']] ?? ''));
-        $negaraTujuan = trim((string)($row[$columns['negara_tujuan']] ?? ''));
-
-        $key = raw_excel_group_key($nama, $unit);
-        if (!isset($groups[$key])) {
-            $groups[$key] = [
-                'klasifikasi' => $klasifikasi,
-                'nama_komoditas' => $nama,
-                'frekuensi' => 0,
-                'volume' => 0.0,
-                'satuan' => $unit,
-                'nilai_ekspor' => 0.0,
-                'daerah_asal' => [],
-                'daerah_tujuan' => [],
-                'negara_tujuan' => []
-            ];
-        }
-        $groups[$key]['frekuensi']++;
-        $groups[$key]['volume'] += $volume;
-        $groups[$key]['nilai_ekspor'] += $nilai;
-        if ($daerahAsal !== '') $groups[$key]['daerah_asal'][] = $daerahAsal;
-        if ($daerahTujuan !== '') $groups[$key]['daerah_tujuan'][] = $daerahTujuan;
-        if ($negaraTujuan !== '') $groups[$key]['negara_tujuan'][] = $negaraTujuan;
+        add_raw_excel_row_to_groups($groups, $rows[$i], $columns);
     }
 
-    $result = [];
-    foreach ($groups as $group) {
-        $result[] = [
-            'klasifikasi' => $group['klasifikasi'],
-            'nama_komoditas' => $group['nama_komoditas'],
-            'frekuensi' => (int)$group['frekuensi'],
-            'volume' => (float)$group['volume'],
-            'satuan' => $group['satuan'],
-            'nilai_ekspor' => (float)$group['nilai_ekspor'],
-            'daerah_asal' => implode(', ', raw_excel_unique_values($group['daerah_asal'])),
-            'daerah_tujuan' => implode(', ', raw_excel_unique_values($group['daerah_tujuan'])),
-            'negara_tujuan' => implode(', ', raw_excel_unique_values($group['negara_tujuan']))
-        ];
-    }
-
-    return $result;
+    return finish_raw_excel_groups($groups);
 }
 
 function aggregate_raw_excel_sheet($sheet, $jenis = '', $startRow = 1)
 {
     $headerRow = null;
     $columns = [];
-    $rows = [];
+    $groups = [];
     $highestDataRow = $sheet->getHighestDataRow();
 
     foreach ($sheet->getRowIterator($startRow, $highestDataRow) as $row) {
@@ -195,7 +210,6 @@ function aggregate_raw_excel_sheet($sheet, $jenis = '', $startRow = 1)
             if ($candidate !== null) {
                 $headerRow = $rowIndex;
                 $columns = $candidate;
-                $rows[] = $headerValues;
             }
             continue;
         }
@@ -205,10 +219,14 @@ function aggregate_raw_excel_sheet($sheet, $jenis = '', $startRow = 1)
             $coordinate = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($columnIndex + 1) . $rowIndex;
             $rowValues[$columnIndex] = $sheet->getCell($coordinate)->getCalculatedValue();
         }
-        $rows[] = $rowValues;
+        add_raw_excel_row_to_groups($groups, $rowValues, $columns);
     }
 
-    return aggregate_raw_excel_rows($rows, $jenis);
+    if ($headerRow === null) {
+        throw new RuntimeException('Header Excel tidak cocok. Pastikan kolom Klasifikasi, Komoditas, Vol P1, Satuan Lain, Harga Barang (Rp), Daerah Asal, Daerah Tujuan, dan Negara Asal/Negara Tujuan ada di Excel.');
+    }
+
+    return finish_raw_excel_groups($groups);
 }
 
 function find_raw_excel_sheet_header($filePath, $sheetName, $jenis, $totalRows)
@@ -251,6 +269,44 @@ function find_raw_excel_sheet_header($filePath, $sheetName, $jenis, $totalRows)
     }
 
     throw new RuntimeException('Header Excel tidak cocok. Pastikan kolom Klasifikasi, Komoditas, Vol P1, Satuan Lain, Harga Barang (Rp), Daerah Asal, Daerah Tujuan, dan Negara Asal/Negara Tujuan ada di Excel.');
+}
+
+function aggregate_raw_excel_file($filePath, $sheetName, $jenis, array $header, $totalRows, $chunkSize = 1000)
+{
+    if ($chunkSize < 1) {
+        throw new InvalidArgumentException('Ukuran batch pembacaan Excel harus lebih besar dari nol.');
+    }
+
+    $groups = [];
+    $columns = array_values($header['columns']);
+    $firstDataRow = $header['row'] + 1;
+
+    for ($firstRow = $firstDataRow; $firstRow <= $totalRows; $firstRow += $chunkSize) {
+        $lastRow = min($totalRows, $firstRow + $chunkSize - 1);
+        $reader = \PhpOffice\PhpSpreadsheet\IOFactory::createReaderForFile($filePath);
+        $reader->setReadDataOnly(true);
+        $reader->setReadEmptyCells(false);
+        $reader->setLoadSheetsOnly([$sheetName]);
+        $reader->setReadFilter(new RawExcelImportReadFilter($firstRow, $lastRow, $columns));
+        $spreadsheet = $reader->load($filePath);
+        $sheet = $spreadsheet->getSheet(0);
+
+        foreach ($sheet->getRowIterator($firstRow, $lastRow) as $row) {
+            $rowValues = [];
+            $rowIndex = $row->getRowIndex();
+            foreach ($columns as $columnIndex) {
+                $coordinate = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($columnIndex + 1) . $rowIndex;
+                $rowValues[$columnIndex] = $sheet->getCell($coordinate)->getCalculatedValue();
+            }
+            add_raw_excel_row_to_groups($groups, $rowValues, $header['columns']);
+        }
+
+        $spreadsheet->disconnectWorksheets();
+        unset($spreadsheet, $reader, $sheet);
+        gc_collect_cycles();
+    }
+
+    return finish_raw_excel_groups($groups);
 }
 
 function merge_raw_excel_entries($existingEntries, $newEntries)
@@ -470,21 +526,16 @@ function handle_raw_excel_upload($pdo, $kategori, array $databaseConfig)
                 unset($reader);
                 gc_collect_cycles();
 
-                $reader = \PhpOffice\PhpSpreadsheet\IOFactory::createReaderForFile($filePath);
-                $reader->setReadDataOnly(true);
-                $reader->setReadEmptyCells(false);
-                $reader->setLoadSheetsOnly([$sheetNameToLoad]);
-                $reader->setReadFilter(new RawExcelImportReadFilter(
-                    $header['row'],
-                    (int)$sheetInfo['totalRows'],
-                    array_values($header['columns'])
-                ));
-                $spreadsheet = $reader->load($filePath);
-                $entries = aggregate_raw_excel_sheet($spreadsheet->getSheet(0), $jenis, $header['row']);
+                $entries = aggregate_raw_excel_file(
+                    $filePath,
+                    $sheetNameToLoad,
+                    $jenis,
+                    $header,
+                    (int)$sheetInfo['totalRows']
+                );
                 if (empty($entries)) {
                     throw new RuntimeException('Tidak ditemukan baris data komoditas pada Excel.');
                 }
-                unset($spreadsheet, $reader);
             } catch (Throwable $exception) {
                 error_log('SILAKOM raw spreadsheet validation failed: ' . $exception->getMessage());
                 $error = 'Data yang Anda unggah salah atau tidak sesuai format. Pastikan memilih file Excel mentah yang benar, memiliki kolom wajib, dan berisi baris data komoditas. Data lama tidak diubah.';
