@@ -58,7 +58,9 @@ Jalankan di database pengujian atau salinan data yang sudah dicadangkan. Hindari
 - Uji tambah, edit, publikasi, pembatalan publikasi, dan penghapusan pada data uji.
 - Pastikan perubahan periode, klasifikasi, nama lokal ikan, frekuensi, volume/satuan, nilai, dan lokasi tersimpan dan tampil konsisten.
 - Coba impor file Excel valid, header tidak lengkap, file kosong, dan format yang tidak didukung.
-- Uji mode tambah/append dan replace hanya pada periode di database pengujian; pastikan nilai agregat, lokasi unik, serta status publikasi sesuai harapan.
+- Uji upload bertahap pada periode database pengujian: impor batch pertama, lalu batch berikutnya dengan mode Tambah Data/append; pastikan hasil keduanya tergabung dan tidak ada baris batch awal yang hilang.
+- Pastikan upload ulang baris yang sama dalam mode append menambah agregat lagi, lalu uji mode Ganti Data/replace dan konfirmasi penghapusan periode sebelum mengganti data.
+- Pastikan nilai agregat, lokasi unik, serta status publikasi tetap sesuai harapan pada mode append dan replace.
 - Periksa ekspor Excel/CSV dan hasil cetak Kelola Data.
 - Unduh PDF Kelola Data untuk satu periode dan rentang periode; pastikan judul, periode, semua kolom data, dan seluruh hasil sesuai filter.
 - Pastikan Download Excel berisi seluruh hasil sesuai filter periode yang dipilih.

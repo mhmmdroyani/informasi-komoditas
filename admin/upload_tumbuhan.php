@@ -71,8 +71,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <div class="card card-pad">
             <form action="" method="POST" enctype="multipart/form-data" style="display: flex; flex-direction: column; gap: 22px;">
                 <?= csrf_field() ?>
-                <input type="hidden" name="mode" id="uploadMode" value="append">
-
                 <!-- Pilihan Jenis Lalu Lintas -->
                 <div>
                     <label class="field-label">Pilih Jenis Lalu Lintas Karantina <span style="color: var(--danger);">*</span></label>
@@ -129,6 +127,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <p class="field-hint">Satu file Excel mentah direkap untuk satu bulan yang dipilih.</p>
                 </div>
 
+                <div>
+                    <label class="field-label">Cara Import</label>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px;">
+                        <label class="radio-card">
+                            <input type="radio" name="mode" value="append" checked>
+                            <div>
+                                <div class="title">Tambah Data (Append)</div>
+                                <div class="sub">Gabungkan batch berikutnya ke data bulan ini.</div>
+                            </div>
+                        </label>
+                        <label class="radio-card">
+                            <input type="radio" name="mode" value="replace">
+                            <div>
+                                <div class="title">Ganti Seluruh Data (Replace)</div>
+                                <div class="sub">Hapus data bulan ini dan gunakan isi file baru.</div>
+                            </div>
+                        </label>
+                    </div>
+                    <p class="field-hint">Untuk upload bertahap, pilih Tambah Data setiap kali. Pastikan setiap file berisi baris yang berbeda agar tidak terhitung ganda.</p>
+                </div>
+
                 <!-- File Excel -->
                 <div>
                     <label class="field-label">Pilih File Excel (.xlsx / .xls) <span style="color: var(--danger);">*</span></label>
@@ -169,7 +188,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <script>
     (() => {
         const period = document.getElementById('uploadPeriod');
-        const uploadMode = document.getElementById('uploadMode');
         const periodPicker = document.getElementById('uploadPeriodPicker');
         const nihil = document.getElementById('markNihil');
         const file = document.getElementById('fileExcel');
@@ -184,10 +202,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         let replaceConfirmed = false;
 
         uploadForm.addEventListener('submit', event => {
-            if (nihil.checked || !existingPeriods.has(period.value)) return;
+            const selectedMode = uploadForm.querySelector('input[name="mode"]:checked').value;
+            if (nihil.checked || selectedMode !== 'replace' || !existingPeriods.has(period.value)) return;
             if (replaceConfirmed) {
                 replaceConfirmed = false;
-                uploadMode.value = 'replace';
                 return;
             }
 
@@ -196,7 +214,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 `Data bulan ${period.value} sudah ada. Mengganti data akan menghapus seluruh data periode ini dan memakai data dari file terbaru.`,
                 () => {
                     replaceConfirmed = true;
-                    uploadMode.value = 'replace';
                     uploadForm.requestSubmit();
                 },
                 { tone: 'danger', acceptText: 'Ganti Data', title: 'Ganti Data Periode?' }
